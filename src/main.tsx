@@ -2,73 +2,80 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
-let bootFallbackCleared = false;
+/**
+ * Boot safety net. There is intentionally no visible loading splash
+ * in index.html: #root starts empty, so a normal load shows nothing
+ * until React mounts app content.
+ *
+ * This watcher only handles the failure case:
+ * - If React never mounts app content (chunk 404, syntax error, hang),
+ *   after a delay show a minimal, unbranded message with a Reload button.
+ *   Never show it on a normal load.
+ * - Window errors are logged only. Never clear or replace content
+ *   from an error handler: transient errors (e.g. the supabase realtime
+ *   websocket closing on mobile networks) must not blank a mounted app.
+ */
 
-const clearBootFallback = () => {
-  if (bootFallbackCleared) return;
-  bootFallbackCleared = true;
-  document.getElementById("boot-fallback")?.remove();
+const BOOT_TIMEOUT_MS = 10000;
+
+const hasAppContent = () => {
+  const rootEl = document.getElementById("root");
+  if (!rootEl) return false;
+  return rootEl.children.length > 0;
 };
 
-/**
- * The static splash in index.html is the only thing visible until React
- * mounts. Rules:
- * - Only remove it once React has actually rendered app content.
- * - Never remove it from a window error handler: transient errors
- *   (e.g. the supabase realtime websocket closing on mobile networks)
- *   are non-fatal and removing the splash there blanks the screen.
- * - React's own error boundaries inside App handle fatal render errors.
- */
+const showBootFailureFallback = () => {
+  const rootEl = document.getElementById("root");
+  if (!rootEl || rootEl.children.length > 0) return;
+  // Avoid duplicates if the timer or watcher fires more than once.
+  if (document.getElementById("boot-fallback")) return;
+
+  const fallback = document.createElement("div");
+  fallback.id = "boot-fallback";
+  fallback.style.cssText =
+    "min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0f1320;color:#f5f5f4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px;text-align:center";
+
+  const p = document.createElement("p");
+  p.style.cssText = "margin:0;font-size:14px;opacity:.9";
+  p.textContent = "Still taking a while. Check your connection and reload.";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "Reload";
+  btn.style.cssText =
+    "font:inherit;font-size:14px;color:#f5f5f4;background:#5b5bd6;border:0;border-radius:10px;padding:10px 18px;cursor:pointer";
+  btn.addEventListener("click", () => window.location.reload());
+
+  fallback.append(p, btn);
+  rootEl.appendChild(fallback);
+};
+
 const watchForAppContent = () => {
   const rootEl = document.getElementById("root");
   if (!rootEl) return;
 
-  const hasAppContent = () => {
-    // App content = any element child of #root other than the splash.
-    return Array.from(rootEl.children).some(
-      (el) => el.id !== "boot-fallback"
-    );
-  };
-
-  if (hasAppContent()) {
-    clearBootFallback();
-    return;
-  }
+  if (hasAppContent()) return;
 
   const observer = new MutationObserver(() => {
     if (hasAppContent()) {
-      clearBootFallback();
       observer.disconnect();
+      window.clearTimeout(timer);
+      // If a failure fallback was shown, remove it once real content arrives.
+      document.getElementById("boot-fallback")?.remove();
     }
   });
   observer.observe(rootEl, { childList: true, subtree: true });
 
-  // Safety net: if React never mounts (chunk 404, syntax error before
-  // main runs both would stop this script, so this only fires when main
-  // executed but App hung), show a reload affordance instead of a
-  // blank screen. Never clear the splash without content.
-  window.setTimeout(() => {
-    if (bootFallbackCleared || hasAppContent()) return;
-    observer.disconnect();
-    const splash = document.getElementById("boot-fallback");
-    if (!splash) return;
-    const p = document.createElement("p");
-    p.style.cssText = "margin:0;font-size:13px;opacity:.8";
-    p.textContent = "Still taking a while. Check your connection and reload.";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "Reload";
-    btn.style.cssText =
-      "font:inherit;font-size:14px;color:#f5f5f4;background:#5b5bd6;border:0;border-radius:10px;padding:10px 18px;cursor:pointer";
-    btn.addEventListener("click", () => window.location.reload());
-    splash.append(p, btn);
-  }, 10000);
+  const timer = window.setTimeout(() => {
+    if (hasAppContent()) {
+      observer.disconnect();
+      return;
+    }
+    showBootFailureFallback();
+  }, BOOT_TIMEOUT_MS);
 };
 
-// Log errors only. The previous handler called clearBootFallback() on
-// every window error, which deleted the only visible content on any
-// transient failure and left #root empty (blank page) even though
-// the app had mounted successfully.
+// Log errors only. Never blank a mounted app from a transient failure.
 window.addEventListener("error", (event) => {
   if (event?.error) {
     console.error(event.error);
