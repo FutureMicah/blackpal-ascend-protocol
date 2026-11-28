@@ -1,7 +1,9 @@
 import { useState, useEffect, lazy, Suspense } from "react";
+const ArrivalAnimation = lazy(() => import("@/components/ArrivalAnimation").then((m) => ({ default: m.ArrivalAnimation })));
+const GlassPortal = lazy(() => import("@/components/GlassPortal").then((m) => ({ default: m.GlassPortal })));
 import { useNavigate } from "react-router-dom";
-import { ArrivalAnimation } from "@/components/ArrivalAnimation";
-import { GlassPortal } from "@/components/GlassPortal";
+import { Loader2 } from "lucide-react";
+
 const ProfileSetupEnhanced = lazy(() =>
   import("@/components/ProfileSetupEnhanced").then((m) => ({ default: m.ProfileSetupEnhanced }))
 );
