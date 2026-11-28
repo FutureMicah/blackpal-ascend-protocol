@@ -11,6 +11,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="/blackpal-logo.png" />
     <link rel="apple-touch-icon" href="/blackpal-logo.png" />
+    <style>
+      .boot-ring{position:absolute;border-radius:50%;border:2px solid transparent;will-change:transform,opacity;}
+      .boot-ring--blue{inset:-8px;border-top-color:rgba(96,165,250,.9);border-right-color:rgba(96,165,250,.32);animation:boot-spin 5s linear infinite;}
+      .boot-ring--red{inset:-14px;border-bottom-color:rgba(248,113,113,.9);border-left-color:rgba(248,113,113,.32);animation:boot-spin-rev 7s linear infinite;}
+      .boot-spark{width:72px;height:18px;overflow:visible;}
+      .boot-spark__line{fill:none;stroke:#93c5fd;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:boot-draw 2.8s ease-in-out infinite;}
+      .boot-spark__dot{fill:#f87171;animation:boot-dot 2.8s ease-in-out infinite;}
+      @keyframes boot-spin{to{transform:rotate(360deg);}}
+      @keyframes boot-spin-rev{to{transform:rotate(-360deg);}}
+      @keyframes boot-breathe{0%,100%{opacity:.94;transform:scale(.988);}50%{opacity:1;transform:scale(1);}}
+      @keyframes boot-draw{0%{stroke-dashoffset:80;opacity:.35;}45%{stroke-dashoffset:0;opacity:1;}100%{stroke-dashoffset:0;opacity:1;}}
+      @keyframes boot-dot{0%,45%{opacity:0;}60%,100%{opacity:1;}}
+      @media (prefers-reduced-motion: reduce){.boot-logo-wrap img,.boot-ring,.boot-spark__line,.boot-spark__dot{animation:none;}.boot-ring--blue{border:2px solid rgba(96,165,250,.35);}.boot-ring--red{border:2px solid rgba(248,113,113,.35);}.boot-spark__line{stroke-dashoffset:0;opacity:1;}.boot-spark__dot{opacity:1;}}
+    </style>
 
     <meta property="og:title" content="BlackPAL Ascend - Only the Focused Enter" />
     <meta property="og:description" content="Ultra-premium digital platform for the Black elite." />
@@ -25,8 +39,9 @@
   <body>
     <div id="root">
       <div id="boot-fallback" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0f1320;color:#f5f5f4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px;text-align:center;">
-        <img src="/blackpal-logo.png" alt="BlackPAL" width="112" height="112" style="object-fit:contain;" />
+        <div style="position:relative;width:112px;height:112px;display:grid;place-items:center;"><span class="boot-ring boot-ring--blue" aria-hidden="true"></span><span class="boot-ring boot-ring--red" aria-hidden="true"></span><img src="/blackpal-logo.png" alt="BlackPAL" width="112" height="112" style="position:relative;z-index:1;object-fit:contain;animation:boot-breathe 2.8s ease-in-out infinite;" /></div>
         <p style="margin:0;font-size:15px;letter-spacing:.08em;">Loading BlackPAL Ascend…</p>
+        <svg class="boot-spark" viewBox="0 0 72 18" role="img" aria-label="Market line rising"><path class="boot-spark__line" d="M2 15 L14 11 L26 13 L38 8 L50 9 L62 3"/><circle class="boot-spark__dot" cx="62" cy="3" r="2.4"/></svg>
         <noscript><p style="margin:0;font-size:13px;opacity:.8;">JavaScript is disabled. Enable it and reload the page.</p></noscript>
       </div>
     </div>
