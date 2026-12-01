@@ -3,14 +3,15 @@ import App from "./App.tsx";
 import "./index.css";
 
 /**
- * Boot safety net. There is intentionally no visible loading splash
- * in index.html: #root starts empty, so a normal load shows nothing
- * until React mounts app content.
+ * Boot safety net. index.html paints a pure-CSS first frame of the arrival
+ * screen (#boot-ascend) so the page is never blank while the JS entry chain
+ * downloads. React takes over as soon as it mounts content.
  *
- * This watcher only handles the failure case:
- * - If React never mounts app content (chunk 404, syntax error, hang),
- *   after a delay show a minimal, unbranded message with a Reload button.
- *   Never show it on a normal load.
+ * This watcher handles the two cases:
+ * - Normal load: the #boot-ascend overlay is removed the moment #root has
+ *   children, revealing the React app (the animated ASCENT/ArrivalAnimation).
+ * - Failure (chunk 404, syntax error, hang): the overlay is removed and a
+ *   minimal message with a Reload button is shown, never a blank screen.
  * - Window errors are logged only. Never clear or replace content
  *   from an error handler: transient errors (e.g. the supabase realtime
  *   websocket closing on mobile networks) must not blank a mounted app.
@@ -24,6 +25,11 @@ const hasAppContent = () => {
   return rootEl.children.length > 0;
 };
 
+const clearBootOverlay = () => {
+  document.getElementById("boot-ascend")?.remove();
+  document.getElementById("boot-fallback")?.remove();
+};
+
 const showBootFailureFallback = () => {
   const rootEl = document.getElementById("root");
   if (!rootEl || rootEl.children.length > 0) return;
@@ -33,7 +39,7 @@ const showBootFailureFallback = () => {
   const fallback = document.createElement("div");
   fallback.id = "boot-fallback";
   fallback.style.cssText =
-    "min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0f1320;color:#f5f5f4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px;text-align:center";
+    "position:fixed;inset:0;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0f1320;color:#f5f5f4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px;text-align:center";
 
   const p = document.createElement("p");
   p.style.cssText = "margin:0;font-size:14px;opacity:.9";
@@ -48,20 +54,24 @@ const showBootFailureFallback = () => {
 
   fallback.append(p, btn);
   rootEl.appendChild(fallback);
+  // The static overlay sits above #root; drop it so the message is visible.
+  document.getElementById("boot-ascend")?.remove();
 };
 
 const watchForAppContent = () => {
-  const rootEl = document.getElementById("root");
-  if (!rootEl) return;
+  const rootEl = document.getElementById("root")!;
 
-  if (hasAppContent()) return;
+  if (hasAppContent()) {
+    clearBootOverlay();
+    return;
+  }
 
   const observer = new MutationObserver(() => {
     if (hasAppContent()) {
       observer.disconnect();
       window.clearTimeout(timer);
-      // If a failure fallback was shown, remove it once real content arrives.
-      document.getElementById("boot-fallback")?.remove();
+      // Hide the static first frame and any failure message.
+      clearBootOverlay();
     }
   });
   observer.observe(rootEl, { childList: true, subtree: true });
@@ -69,6 +79,7 @@ const watchForAppContent = () => {
   const timer = window.setTimeout(() => {
     if (hasAppContent()) {
       observer.disconnect();
+      clearBootOverlay();
       return;
     }
     showBootFailureFallback();

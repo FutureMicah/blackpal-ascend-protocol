@@ -20,12 +20,66 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@lovable_dev" />
     <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <!--
+      Instant paint. On a slow mobile connection the JS entry chain takes a long
+      time to download, and while it does #root is empty: the page used to be a
+      blank white/dark screen for 10s+. This is the arrival screen's FIRST frame
+      drawn in plain CSS (dark canvas, brand mark, cyan ascend beam + rings), so
+      something is always on screen from the first byte. No JS is needed and the
+      React ASCENT/ArrivalAnimation takes over seamlessly when it mounts.
+    -->
+    <style>
+      html, body { margin: 0; background: #0e1120; color: #f5f5f4; }
+      #boot-ascend {
+        position: fixed; inset: 0; z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        background: #0e1120; overflow: hidden;
+      }
+      #boot-ascend::before {
+        content: ""; position: absolute; top: 50%; left: 50%;
+        width: 340px; height: 340px; margin: -170px 0 0 -170px;
+        background: radial-gradient(circle, rgba(34, 211, 238, .16), rgba(14, 17, 32, 0) 68%);
+      }
+      #boot-ascend .boot-beam {
+        position: absolute; top: 50%; left: 0; width: 100%; height: 2px;
+        background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+        box-shadow: 0 0 24px #22d3ee, 0 0 48px #06b6d4;
+        opacity: .45; animation: boot-beam 1.6s ease-out infinite;
+      }
+      #boot-ascend .boot-ring {
+        position: absolute; top: 50%; left: 50%; width: 192px; height: 192px;
+        margin: -96px 0 0 -96px; border: 1.5px solid rgba(34, 211, 238, .5);
+        border-radius: 50%; opacity: .6; animation: boot-ring 2s ease-out infinite;
+      }
+      #boot-ascend .boot-ring:nth-of-type(2) { animation-delay: .45s; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-color: rgba(34, 211, 238, .65); }
+      #boot-ascend img { position: relative; width: 96px; height: 96px; object-fit: contain; }
+      @keyframes boot-beam {
+        0% { transform: translateX(-70%); opacity: .2; }
+        30% { opacity: 1; }
+        100% { transform: translateX(100%); opacity: .2; }
+      }
+      @keyframes boot-ring {
+        0% { transform: scale(.85); opacity: .6; }
+        100% { transform: scale(2.4); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-ascend .boot-beam, #boot-ascend .boot-ring { animation: none; }
+        #boot-ascend .boot-beam { opacity: .5; }
+        #boot-ascend .boot-ring { opacity: .25; }
+      }
+    </style>
   </head>
 
   <body>
-    <div id="root">
-      <noscript><p style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;color:#f5f5f4;background:#0f1320;padding:24px;margin:0;text-align:center;">JavaScript is disabled. Enable it and reload the page.</p></noscript>
+    <div id="boot-ascend" aria-hidden="true">
+      <span class="boot-ring"></span>
+      <span class="boot-ring"></span>
+      <span class="boot-beam"></span>
+      <img src="/blackpal-logo.png" alt="" width="96" height="96" fetchpriority="high" />
     </div>
+    <div id="root"></div>
+    <noscript><p style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;color:#f5f5f4;background:#0f1320;padding:24px;margin:0;text-align:center;">JavaScript is disabled. Enable it and reload the page.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
