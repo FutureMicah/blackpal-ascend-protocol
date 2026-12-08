@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, TrendingUp, Award, Users, BarChart3 } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { FloatingNav } from "@/components/FloatingNav";
 
 interface AchievementStat {
   id: string;
@@ -54,7 +55,11 @@ const AchievementStats = () => {
         .select("*")
         .order("unlock_percentage", { ascending: false });
 
-      if (statsError) throw statsError;
+      // achievement_stats is a view; if it is missing or not exposed we still want the
+      // rest of the analytics to render instead of bailing to an all-zero page.
+      if (statsError) {
+        console.warn("achievement_stats unavailable:", statsError.message);
+      }
 
       setStats(achievementStats || []);
 
@@ -65,10 +70,15 @@ const AchievementStats = () => {
 
       const { data: userAchievements } = await supabase
         .from("user_achievements")
-        .select("achievement_id")
+        .select("achievement_id, awarded_at")
         .eq("user_id", user.id);
 
-      const unlockedIds = new Set(userAchievements?.map(ua => ua.achievement_id) || []);
+      // Only rows with an award date count as unlocked; an in-progress row is not.
+      const unlockedIds = new Set(
+        (userAchievements || [])
+          .filter((ua: any) => !!ua.awarded_at)
+          .map((ua: any) => ua.achievement_id)
+      );
       
       const categoryMap = new Map<string, { unlocked: number; total: number }>();
       allAchievements?.forEach(ach => {
@@ -99,18 +109,26 @@ const AchievementStats = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background p-6">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <Skeleton className="h-12 w-64" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="min-h-screen bg-background pt-14 md:pt-24">
+        <div className="max-w-7xl mx-auto space-y-4 px-4 py-5 sm:p-6">
+          <Skeleton className="h-10 w-48" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-96" />
+              <Skeleton key={i} className="h-64 sm:h-96" />
             ))}
           </div>
         </div>
       </div>
     );
   }
+
+  const avgUnlockRate = stats.length > 0
+    ? Math.round(stats.reduce((acc, s) => acc + (s.unlock_percentage || 0), 0) / stats.length)
+    : 0;
+  const totalAchievementCount = Math.max(
+    stats.length,
+    categoryProgress.reduce((acc, c) => acc + (c.total || 0), 0)
+  );
 
   const rarestAchievements = [...stats]
     .sort((a, b) => a.unlock_percentage - b.unlock_percentage)
@@ -130,7 +148,7 @@ const AchievementStats = () => {
     return acc;
   }, [] as { rarity: string; count: number }[]);
 
-  const COLORS = {
+  const COLORS: Record<string, string> = {
     legendary: '#f59e0b',
     epic: '#a855f7',
     rare: '#3b82f6',
@@ -139,25 +157,26 @@ const AchievementStats = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pt-14 pb-24 md:pb-8 md:pt-24">
+      <FloatingNav />
       {/* Header */}
       <div className="bg-gradient-to-br from-primary/20 to-accent/20 border-b">
-        <div className="max-w-7xl mx-auto p-6 space-y-4">
+        <div className="max-w-7xl mx-auto px-4 py-5 sm:p-6 space-y-4">
           <Button
             variant="ghost"
-            onClick={() => navigate("/dashboard")}
-            className="mb-4"
+            onClick={() => navigate("/achievements")}
+            className="mb-1 sm:mb-4 self-start -ml-2 h-9 px-2 text-sm"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
+            Back to Achievements
           </Button>
 
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold flex items-center gap-3">
-              <BarChart3 className="h-8 w-8 text-primary" />
+          <div className="space-y-1 sm:space-y-2">
+            <h1 className="text-2xl sm:text-4xl font-bold flex items-center gap-2 sm:gap-3 leading-tight">
+              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 shrink-0 text-primary" />
               Achievement Statistics
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-sm sm:text-base text-muted-foreground">
               Detailed analytics and insights into achievement progress
             </p>
           </div>
@@ -165,21 +184,21 @@ const AchievementStats = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:p-6 py-5 sm:py-6 space-y-6 sm:space-y-8">
         {/* Top Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Achievements</p>
-                  <p className="text-3xl font-bold">{stats.length}</p>
+                  <p className="text-3xl font-bold">{totalAchievementCount}</p>
                 </div>
-                <Award className="h-12 w-12 text-primary/30" />
+                <Award className="h-10 w-10 sm:h-12 sm:w-12 text-primary/30" />
               </div>
             </Card>
           </motion.div>
@@ -194,7 +213,7 @@ const AchievementStats = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Average Unlock Rate</p>
                   <p className="text-3xl font-bold">
-                    {Math.round(stats.reduce((acc, s) => acc + s.unlock_percentage, 0) / stats.length)}%
+                    {avgUnlockRate}%
                   </p>
                 </div>
                 <TrendingUp className="h-12 w-12 text-primary/30" />
@@ -297,7 +316,7 @@ const AchievementStats = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold text-primary">{achievement.unlock_percentage.toFixed(1)}%</p>
+                      <p className="text-lg font-bold text-primary">{(achievement.unlock_percentage ?? 0).toFixed(1)}%</p>
                       <p className="text-xs text-muted-foreground">{achievement.unlock_count} unlocks</p>
                     </div>
                   </div>
@@ -325,7 +344,7 @@ const AchievementStats = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold text-primary">{achievement.unlock_percentage.toFixed(1)}%</p>
+                      <p className="text-lg font-bold text-primary">{(achievement.unlock_percentage ?? 0).toFixed(1)}%</p>
                       <p className="text-xs text-muted-foreground">{achievement.unlock_count} unlocks</p>
                     </div>
                   </div>

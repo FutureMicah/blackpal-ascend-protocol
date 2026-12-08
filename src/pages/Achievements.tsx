@@ -13,6 +13,7 @@ import { ArrowLeft, Lock, Play, Award, Search, Filter, BarChart3, GitBranch } fr
 import { useToast } from "@/hooks/use-toast";
 import { CinematicModal } from "@/components/CinematicModal";
 import { AchievementShare as SocialShare } from "@/components/AchievementShare";
+import { FloatingNav } from "@/components/FloatingNav";
 
 interface Achievement {
   id: string;
@@ -90,13 +91,21 @@ const Achievements = () => {
 
         // Extract progress as number
         let progressValue = 0;
+        let hasProgress = false;
         if (userAchievement?.progress && typeof userAchievement.progress === 'object') {
-          progressValue = (userAchievement.progress as any).current || 0;
+          progressValue = Number((userAchievement.progress as any).current) || 0;
+          hasProgress = true;
         }
+
+        // An achievement is only unlocked once it is actually awarded. A row that
+        // carries partial progress but no award date is still in progress, otherwise
+        // the card claims "Unlocked" with an empty date and hides its progress bar.
+        const target = Number((achievement.unlock_condition as any)?.target);
+        const targetMet = hasProgress && Number.isFinite(target) && target > 0 && progressValue >= target;
 
         return {
           ...achievement,
-          unlocked: !!userAchievement,
+          unlocked: !!userAchievement && (!!userAchievement.awarded_at || targetMet || !hasProgress),
           awarded_at: userAchievement?.awarded_at,
           progress: progressValue,
           unlock_condition: achievement.unlock_condition,
@@ -137,7 +146,7 @@ const Achievements = () => {
 
     // Rarity filter
     if (rarityFilter !== "all") {
-      filtered = filtered.filter((a) => a.rarity.toLowerCase() === rarityFilter);
+      filtered = filtered.filter((a) => (a.rarity || "").toLowerCase() === rarityFilter);
     }
 
     // Status filter
@@ -151,7 +160,7 @@ const Achievements = () => {
   }, [achievements, searchQuery, categoryFilter, rarityFilter, statusFilter]);
 
   const getRarityColor = (rarity: string) => {
-    switch (rarity.toLowerCase()) {
+    switch ((rarity || "").toLowerCase()) {
       case "legendary":
         return "bg-gradient-to-r from-amber-500 to-orange-600";
       case "epic":
@@ -167,13 +176,14 @@ const Achievements = () => {
 
   const getProgressFromCondition = (achievement: Achievement): number => {
     if (achievement.unlocked) return 100;
-    
-    const condition = achievement.unlock_condition;
-    if (!condition) return 0;
 
-    // This is a simplified example - in reality you'd fetch actual user stats
-    // For now, return a random progress for locked achievements
-    return Math.floor(Math.random() * 80);
+    // Deterministic progress: use the stored counter against the unlock target so
+    // the bar never changes between renders. No target means we cannot measure it.
+    const current = typeof achievement.progress === "number" ? achievement.progress : 0;
+    const target = Number(achievement.unlock_condition?.target);
+    if (!Number.isFinite(target) || target <= 0) return 0;
+
+    return Math.max(0, Math.min(99, Math.round((current / target) * 100)));
   };
 
   const replayCinematic = (achievement: Achievement) => {
@@ -191,12 +201,12 @@ const Achievements = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background p-6">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <Skeleton className="h-12 w-64" />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="min-h-screen bg-background pt-14 md:pt-24">
+        <div className="max-w-7xl mx-auto space-y-4 px-4 py-5 sm:p-6">
+          <Skeleton className="h-10 w-48" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[...Array(6)].map((_, i) => (
-              <Skeleton key={i} className="h-64" />
+              <Skeleton key={i} className="h-52 sm:h-64" />
             ))}
           </div>
         </div>
@@ -206,11 +216,13 @@ const Achievements = () => {
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
   const totalCount = achievements.length;
+  const unlockedPercent = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
   const categories = Array.from(new Set(achievements.map(a => a.category)));
-  const rarities = Array.from(new Set(achievements.map(a => a.rarity.toLowerCase())));
+  const rarities = Array.from(new Set(achievements.map(a => (a.rarity || "").toLowerCase()).filter(Boolean)));
 
   return (
-    <div className="min-h-screen bg-background rebrand-achievements">
+    <div className="min-h-screen bg-background rebrand-achievements pt-14 pb-24 md:pb-8 md:pt-24">
+      <FloatingNav />
       <CinematicModal
         open={showCinematic}
         onOpenChange={setShowCinematic}
@@ -218,62 +230,66 @@ const Achievements = () => {
       />
       {/* Header */}
       <div className="bg-gradient-to-br from-primary/20 to-accent/20 border-b">
-        <div className="max-w-7xl mx-auto p-6 space-y-4">
-          <div className="flex items-center justify-between mb-4">
+        <div className="max-w-7xl mx-auto px-4 py-5 sm:p-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-1 sm:mb-4">
             <Button
               variant="ghost"
               onClick={() => navigate("/dashboard")}
+              className="self-start -ml-2 h-9 px-2 text-sm"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Dashboard
             </Button>
-            
-            <div className="flex gap-2">
+
+            <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
               <Button
                 variant="outline"
                 onClick={() => navigate("/achievements/stats")}
+                className="h-9 px-2 text-xs sm:text-sm sm:px-4"
               >
-                <BarChart3 className="mr-2 h-4 w-4" />
-                Statistics
+                <BarChart3 className="mr-1.5 h-4 w-4 shrink-0" />
+                <span className="truncate">Statistics</span>
               </Button>
               <Button
                 variant="outline"
                 onClick={() => navigate("/achievements/paths")}
+                className="h-9 px-2 text-xs sm:text-sm sm:px-4"
               >
-                <GitBranch className="mr-2 h-4 w-4" />
-                Paths & Challenges
+                <GitBranch className="mr-1.5 h-4 w-4 shrink-0" />
+                <span className="truncate">Paths</span>
+                <span className="hidden sm:inline">&nbsp;&amp; Challenges</span>
               </Button>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold">Achievement Vault</h1>
-            <p className="text-muted-foreground">
+          <div className="space-y-1 sm:space-y-2">
+            <h1 className="text-2xl sm:text-4xl font-bold leading-tight">Achievement Vault</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
               Track your progress and unlock legendary rewards
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-primary" />
-              <span className="text-2xl font-bold">
+              <span className="text-xl sm:text-2xl font-bold">
                 {unlockedCount}/{totalCount}
               </span>
-              <span className="text-muted-foreground">Unlocked</span>
+              <span className="text-sm sm:text-base text-muted-foreground">Unlocked</span>
             </div>
-            <Progress value={(unlockedCount / totalCount) * 100} className="flex-1 max-w-md" />
+            <Progress value={unlockedPercent} className="w-full sm:flex-1 sm:max-w-md order-last sm:order-none" />
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="max-w-7xl mx-auto px-6 py-4 space-y-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3 sm:space-y-4">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1 sm:mb-4">
           <Filter className="h-4 w-4" />
           <span>Filters</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -330,7 +346,25 @@ const Achievements = () => {
       </div>
 
       {/* Achievement Grid */}
-      <div className="max-w-7xl mx-auto p-6 space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-6 pt-2 space-y-8 sm:space-y-12">
+        {filteredAchievements.length === 0 && (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 py-12 text-center">
+            <Award className="h-8 w-8 text-muted-foreground" />
+            <p className="text-sm font-semibold">No achievements match these filters</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSearchQuery("");
+                setCategoryFilter("all");
+                setRarityFilter("all");
+                setStatusFilter("all");
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
         {Object.entries(groupedAchievements).map(([category, categoryAchievements]) => (
           <motion.div
             key={category}
@@ -338,12 +372,12 @@ const Achievements = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <h2 className="text-2xl font-bold mb-6 capitalize flex items-center gap-2">
-              <span className="w-1 h-8 bg-primary rounded-full" />
+            <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 capitalize flex items-center gap-2">
+              <span className="w-1 h-6 sm:h-8 bg-primary rounded-full" />
               {category}
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {categoryAchievements.map((achievement, index) => {
                 const progress = getProgressFromCondition(achievement);
                 
@@ -357,19 +391,19 @@ const Achievements = () => {
                     <Card
                       className={`relative overflow-hidden transition-all duration-300 ${
                         achievement.unlocked
-                          ? "hover:scale-105 hover:shadow-xl cursor-pointer"
+                          ? "md:hover:scale-105 hover:shadow-xl cursor-pointer"
                           : "opacity-75"
                       }`}
                     >
                       {/* Rarity Accent */}
                       <div className={`h-2 ${getRarityColor(achievement.rarity)}`} />
 
-                      <div className="p-6 space-y-4">
+                      <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                         {/* Icon & Lock */}
                         <div className="flex items-start justify-between">
                           <div className="relative">
                             <div
-                              className={`text-6xl ${
+                              className={`text-5xl sm:text-6xl ${
                                 achievement.unlocked ? "" : "grayscale blur-sm"
                               }`}
                             >
@@ -377,20 +411,20 @@ const Achievements = () => {
                             </div>
                             {!achievement.unlocked && (
                               <div className="absolute inset-0 flex items-center justify-center">
-                                <Lock className="h-8 w-8 text-muted-foreground" />
+                                <Lock className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground" />
                               </div>
                             )}
                           </div>
 
-                          <Badge variant={achievement.unlocked ? "default" : "secondary"}>
+                          <Badge variant={achievement.unlocked ? "default" : "secondary"} className="shrink-0">
                             {achievement.rarity}
                           </Badge>
                         </div>
 
                         {/* Title & Description */}
-                        <div className="space-y-2">
-                          <h3 className="font-bold text-xl">{achievement.name}</h3>
-                          <p className="text-sm text-muted-foreground">
+                        <div className="space-y-1 sm:space-y-2">
+                          <h3 className="font-bold text-lg sm:text-xl leading-snug break-words">{achievement.name}</h3>
+                          <p className="text-sm text-muted-foreground break-words">
                             {achievement.description}
                           </p>
                         </div>
@@ -398,9 +432,9 @@ const Achievements = () => {
                         {/* Progress or Award Date */}
                         {achievement.unlocked ? (
                           <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Award className="h-4 w-4" />
-                              <span>
+                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                              <Award className="h-4 w-4 shrink-0" />
+                              <span className="truncate">
                                 Unlocked{" "}
                                 {achievement.awarded_at &&
                                   new Date(achievement.awarded_at).toLocaleDateString()}
@@ -409,15 +443,15 @@ const Achievements = () => {
                             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
                               <span>+{achievement.xp_reward} XP</span>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                               {achievement.cinematic_id && (
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="flex-1"
+                                  className="flex-1 min-w-[7rem]"
                                   onClick={() => replayCinematic(achievement)}
                                 >
-                                  <Play className="mr-2 h-4 w-4" />
+                                  <Play className="mr-2 h-4 w-4 shrink-0" />
                                   Replay
                                 </Button>
                               )}
@@ -435,7 +469,7 @@ const Achievements = () => {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <div className="flex justify-between text-sm">
+                            <div className="flex justify-between text-xs sm:text-sm">
                               <span className="text-muted-foreground">Progress</span>
                               <span className="font-semibold">{progress}%</span>
                             </div>

@@ -33,6 +33,8 @@ const Auth = lazyWithRetry(() => import("./pages/Auth"));
 const Achievements = lazyWithRetry(() => import("./pages/Achievements"));
 const Leaderboard = lazyWithRetry(() => import("./pages/Leaderboard"));
 const AchievementHub = lazyWithRetry(() => import("./pages/AchievementHub"));
+const AchievementStats = lazyWithRetry(() => import("./pages/AchievementStats"));
+const AchievementPathsPage = lazyWithRetry(() => import("./pages/AchievementPathsPage"));
 const BlackBoard = lazyWithRetry(() => import("./pages/BlackBoard"));
 const BlackVault = lazyWithRetry(() => import("./pages/BlackVault"));
 const BlackVerse = lazyWithRetry(() => import("./pages/BlackVerse"));
@@ -160,6 +162,8 @@ const App = () => (
               <Route path="/friends" element={<Friends />} />
               <Route path="/achievements" element={<Achievements />} />
               <Route path="/achievements/hub" element={<AchievementHub />} />
+              <Route path="/achievements/stats" element={<AchievementStats />} />
+              <Route path="/achievements/paths" element={<AchievementPathsPage />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/blackboard" element={<BlackBoard />} />
               <Route path="/blackvault" element={<BlackVault />} />
