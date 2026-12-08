@@ -1,21 +1,50 @@
 import { useState, useEffect, lazy, Suspense } from "react";
-const ArrivalAnimation = lazy(() => import("@/components/ArrivalAnimation").then((m) => ({ default: m.ArrivalAnimation })));
-const GlassPortal = lazy(() => import("@/components/GlassPortal").then((m) => ({ default: m.GlassPortal })));
+const loadArrival = () => import("@/components/ArrivalAnimation");
+const loadPortal = () => import("@/components/GlassPortal");
+const loadProfileSetup = () => import("@/components/ProfileSetupEnhanced");
+const loadWelcome = () => import("@/components/WelcomeScene");
+const loadPaymentTier = () => import("@/components/PaymentTierCard");
+const loadPaymentGateway = () => import("@/pages/PaymentGateway");
+
+const ArrivalAnimation = lazy(() => loadArrival().then((m) => ({ default: m.ArrivalAnimation })));
+const GlassPortal = lazy(() => loadPortal().then((m) => ({ default: m.GlassPortal })));
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
 const ProfileSetupEnhanced = lazy(() =>
-  import("@/components/ProfileSetupEnhanced").then((m) => ({ default: m.ProfileSetupEnhanced }))
+  loadProfileSetup().then((m) => ({ default: m.ProfileSetupEnhanced }))
 );
-const WelcomeScene = lazy(() =>
-  import("@/components/WelcomeScene").then((m) => ({ default: m.WelcomeScene }))
-);
+const WelcomeScene = lazy(() => loadWelcome().then((m) => ({ default: m.WelcomeScene })));
 const PaymentTierCard = lazy(() =>
-  import("@/components/PaymentTierCard").then((m) => ({ default: m.PaymentTierCard }))
+  loadPaymentTier().then((m) => ({ default: m.PaymentTierCard }))
 );
-const PaymentGateway = lazy(() =>
-  import("@/pages/PaymentGateway").then((m) => ({ default: m.PaymentGateway }))
-);
+const PaymentGateway = lazy(() => loadPaymentGateway().then((m) => ({ default: m.PaymentGateway })));
+
+/**
+ * Stage transitions swap one lazy screen for the next. Without warming the
+ * next chunk first, the swap suspends and the screen goes empty while the new
+ * chunk downloads (seconds on mobile data) — a blank screen exactly where the
+ * user expects the next screen. Warm the guaranteed next steps while the
+ * arrival is already on screen.
+ */
+const prefetchNextStages = () => {
+  const warm = (fn: () => Promise<unknown>) => {
+    fn().catch(() => {
+      /* a failed prefetch is harmless: the real render retries it */
+    });
+  };
+  warm(loadPortal);
+  // Everything after the portal is behind a user action; load it on idle so a
+  // tap never lands on an empty screen.
+  const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
+  idle(() => {
+    warm(loadProfileSetup);
+    warm(loadPaymentTier);
+    warm(loadPaymentGateway);
+    warm(loadWelcome);
+  });
+};
+
 import { ParticleField } from "@/components/ParticleField";
 import { CursorTrail } from "@/components/CursorTrail";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,6 +107,12 @@ const Index = () => {
       cancelled = true;
     };
   }, [navigate]);
+
+  // Warm the next stage chunks while the arrival frame is already painted, so a
+  // stage swap never lands on an empty screen on mobile data.
+  useEffect(() => {
+    prefetchNextStages();
+  }, []);
 
   useEffect(() => {
     if (!arrivalComplete || bootstrapping) return;
@@ -164,10 +199,6 @@ const Index = () => {
     setStage("welcome");
   };
 
-  if (bootstrapping) {
-    return <div className="min-h-screen bg-background" />;
-  }
-
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <div className="fixed inset-0 -z-10 pointer-events-none">
@@ -186,7 +217,13 @@ const Index = () => {
 
       {stage === "portal" && <GlassPortal onSuccess={handleAuthSuccess} />}
 
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-background">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          </div>
+        }
+      >
         {stage === "profile" && user && (
           <ProfileSetupEnhanced
             userId={user.id}

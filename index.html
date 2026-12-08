@@ -31,11 +31,22 @@
     -->
     <style>
       html, body { margin: 0; background: #0e1120; color: #f5f5f4; }
+      /*
+        z-index 60 keeps this first frame ABOVE the React arrival layer
+        (ArrivalAnimation renders a fixed inset-0 z-50 stage whose opening
+        "silence" beat is intentionally empty). With z-index 1 the arrival's
+        opaque dark stage painted straight over this frame, so the screen went
+        flat dark for the whole silence beat instead of showing the beam. The
+        overlay fades out once React paints something real (see main.tsx).
+      */
       #boot-ascend {
-        position: fixed; inset: 0; z-index: 1;
+        position: fixed; inset: 0; z-index: 60;
         display: flex; align-items: center; justify-content: center;
         background: #0e1120; overflow: hidden;
+        transition: opacity .35s ease-out;
+        pointer-events: none;
       }
+      #boot-ascend.boot-done { opacity: 0; pointer-events: none; animation: none; }
       #boot-ascend::before {
         content: ""; position: absolute; top: 50%; left: 50%;
         width: 340px; height: 340px; margin: -170px 0 0 -170px;
