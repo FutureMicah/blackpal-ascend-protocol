@@ -560,7 +560,9 @@ svg.lucide * {
 }
 /* Escape hatch (e.g. status indicators that intentionally need green/red) */
 .icon-keep-color svg.lucide,
-svg.lucide.icon-keep-color {
+.icon-keep-color svg.lucide *,
+svg.lucide.icon-keep-color,
+svg.lucide.icon-keep-color * {
   color: inherit !important;
   stroke: currentColor !important;
   stroke-width: 2 !important;

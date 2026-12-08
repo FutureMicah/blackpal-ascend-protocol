@@ -239,13 +239,13 @@ export const FloatingNav = () => {
                 aria-label={item.name}
                 title={item.name}
                 className={cn(
-                  "rounded-full flex items-center justify-center transition-colors relative w-9 h-9",
+                  "rounded-full flex items-center justify-center transition-colors relative w-8 h-8 shrink-0",
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className={cn("w-4 h-4", isActive && "icon-keep-color")} />
               </Link>
             );
           })}
@@ -253,13 +253,13 @@ export const FloatingNav = () => {
             onClick={handleSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+            className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
           >
             <LogOut className="w-4 h-4" />
           </button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full">
+              <Button variant="ghost" size="icon" className="w-8 h-8 shrink-0 rounded-full">
                 <Menu className="h-4 w-4" />
               </Button>
             </SheetTrigger>

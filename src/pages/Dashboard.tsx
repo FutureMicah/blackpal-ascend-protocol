@@ -374,7 +374,7 @@ export default function Dashboard() {
       <div className="frost-aurora" />
       <FloatingNav />
 
-      <div className="relative max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-16">
+      <div className="relative max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-16 pb-8 sm:py-16">
         <div className="flex items-end justify-between gap-2 mb-3">
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">
