@@ -201,7 +201,7 @@ const Achievements = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background pt-14 md:pt-24">
+      <div className="min-h-[100dvh] bg-background pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8 md:pt-24">
         <div className="max-w-7xl mx-auto space-y-4 px-4 py-5 sm:p-6">
           <Skeleton className="h-10 w-48" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -221,7 +221,7 @@ const Achievements = () => {
   const rarities = Array.from(new Set(achievements.map(a => (a.rarity || "").toLowerCase()).filter(Boolean)));
 
   return (
-    <div className="min-h-screen bg-background rebrand-achievements pt-14 pb-24 md:pb-8 md:pt-24">
+    <div className="min-h-[100dvh] bg-background rebrand-achievements pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8 md:pt-24">
       <FloatingNav />
       <CinematicModal
         open={showCinematic}
@@ -230,8 +230,8 @@ const Achievements = () => {
       />
       {/* Header */}
       <div className="bg-gradient-to-br from-primary/20 to-accent/20 border-b">
-        <div className="max-w-7xl mx-auto px-4 py-5 sm:p-6 space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-1 sm:mb-4">
+        <div className="max-w-7xl mx-auto px-4 py-4 sm:p-6 space-y-3 sm:space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:mb-4">
             <Button
               variant="ghost"
               onClick={() => navigate("/dashboard")}
@@ -283,15 +283,15 @@ const Achievements = () => {
       </div>
 
       {/* Filters */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3 sm:space-y-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1 sm:mb-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2 sm:space-y-4">
+        <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground sm:mb-4">
           <Filter className="h-4 w-4" />
           <span>Filters</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-3 md:grid-cols-4 gap-2 sm:gap-4">
           {/* Search */}
-          <div className="relative">
+          <div className="relative col-span-3 md:col-span-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search achievements..."
@@ -303,7 +303,7 @@ const Achievements = () => {
 
           {/* Category filter */}
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger>
+            <SelectTrigger className="text-xs px-2 sm:text-sm sm:px-3">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -318,7 +318,7 @@ const Achievements = () => {
 
           {/* Rarity filter */}
           <Select value={rarityFilter} onValueChange={setRarityFilter}>
-            <SelectTrigger>
+            <SelectTrigger className="text-xs px-2 sm:text-sm sm:px-3">
               <SelectValue placeholder="All Rarities" />
             </SelectTrigger>
             <SelectContent>
@@ -333,7 +333,7 @@ const Achievements = () => {
 
           {/* Status filter */}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger>
+            <SelectTrigger className="text-xs px-2 sm:text-sm sm:px-3">
               <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
