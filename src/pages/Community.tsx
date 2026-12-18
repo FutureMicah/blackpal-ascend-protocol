@@ -4,9 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { FloatingNav } from "@/components/FloatingNav";
 import { AdminBroadcastChannel } from "@/components/AdminBroadcastChannel";
 import { GroupChatRoom } from "@/components/GroupChatRoom";
+import { GroupMt5Leaderboard } from "@/components/GroupMt5Leaderboard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Loader2, Megaphone, Users, Plus } from "lucide-react";
+import { Loader2, Megaphone, Users, Plus, Trophy } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Community() {
@@ -59,6 +60,12 @@ export default function Community() {
     setLoading(false);
   };
 
+  const groupIds = groups.map((g) => g.id);
+  const groupNames = groups.reduce((acc, g) => {
+    acc[g.id] = g.name;
+    return acc;
+  }, {} as Record<string, string>);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -87,6 +94,9 @@ export default function Community() {
             </TabsTrigger>
             <TabsTrigger value="groups" className="flex items-center gap-2">
               <Users className="w-4 h-4" /> Group Chats
+            </TabsTrigger>
+            <TabsTrigger value="leaderboard" className="flex items-center gap-2">
+              <Trophy className="w-4 h-4" /> Leaderboard
             </TabsTrigger>
           </TabsList>
 
@@ -139,6 +149,19 @@ export default function Community() {
                 )}
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="leaderboard">
+            <GroupMt5Leaderboard
+              groupIds={groupIds}
+              groupNameById={groupNames}
+              currentUserId={user?.id || null}
+            />
+            <p className="mt-3 text-xs text-muted-foreground">
+              Only members of groups you belong to are ranked, and only members whose MT5 account is
+              connected and has synced. Trades and balances come from BlackPAL's stored MT5 snapshot,
+              not from a fresh broker call on every page view.
+            </p>
           </TabsContent>
         </Tabs>
       </div>
