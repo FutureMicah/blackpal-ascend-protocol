@@ -41,7 +41,7 @@ const ForgotPassword = () => {
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
             <Mail className="w-6 h-6 text-primary" />
           </div>
-          <h1 className="text-xl font-bold gradient-text-cyber">Forgot your access code?</h1>
+          <h1 className="text-xl font-bold gradient-text-cyber">Forgot your password?</h1>
           <p className="text-xs text-muted-foreground mt-1">Enter your email and we'll send a reset link.</p>
         </div>
 
@@ -57,6 +57,7 @@ const ForgotPassword = () => {
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="trader@blackpal.com"

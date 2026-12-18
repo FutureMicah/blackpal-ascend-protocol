@@ -1,20 +1,37 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { User, Session } from "@supabase/supabase-js";
 import logo from "@/assets/blackpal-logo.jpg";
-import { Sparkles } from "lucide-react";
+import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { BiometricAuth } from "@/components/BiometricAuth";
+
+const REMEMBERED_LOGIN_EMAIL_KEY = "blackpal-remembered-email";
 
 const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => {
+    try {
+      return typeof window === "undefined" ? "" : window.localStorage.getItem(REMEMBERED_LOGIN_EMAIL_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberEmail, setRememberEmail] = useState(() => {
+    try {
+      return typeof window !== "undefined" && window.localStorage.getItem(REMEMBERED_LOGIN_EMAIL_KEY) !== null;
+    } catch {
+      return false;
+    }
+  });
   const [fullName, setFullName] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -100,6 +117,16 @@ const Auth = () => {
         });
 
         if (error) throw error;
+
+        try {
+          if (rememberEmail) {
+            window.localStorage.setItem(REMEMBERED_LOGIN_EMAIL_KEY, email.trim());
+          } else {
+            window.localStorage.removeItem(REMEMBERED_LOGIN_EMAIL_KEY);
+          }
+        } catch {
+          // Sign-in should still succeed when browser storage is unavailable.
+        }
 
         toast({
           title: "Authentication Successful",
@@ -219,20 +246,45 @@ const Auth = () => {
             </div>
 
             <div className="space-y-2 animate-slide-up" style={{ animationDelay: "0.3s" }}>
-              <Label htmlFor="password" className="text-foreground/90">
-                Access Code
+                <Label htmlFor="password" className="text-foreground/90">
+                  Password
               </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter your secure code"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="h-12 bg-background/50 border-primary/30 focus:border-primary"
-              />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
+                    className="h-12 bg-background/50 border-primary/30 focus:border-primary pr-12"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
             </div>
+
+            {!isSignUp && (
+              <div className="flex items-center gap-2 -mt-2">
+                <Checkbox
+                  id="remember-email"
+                  checked={rememberEmail}
+                  onCheckedChange={(checked) => setRememberEmail(checked === true)}
+                />
+                <Label htmlFor="remember-email" className="cursor-pointer text-xs text-muted-foreground">
+                  Remember my email on this device
+                </Label>
+              </div>
+            )}
 
             <Button
               type="submit"
@@ -254,12 +306,12 @@ const Auth = () => {
 
             {!isSignUp && (
               <div className="text-center -mt-2">
-                <a
-                  href="/forgot-password"
+                <Link
+                  to="/forgot-password"
                   className="text-xs text-muted-foreground hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
                 >
-                  Forgot your access code?
-                </a>
+                  Forgot password?
+                </Link>
               </div>
             )}
 
