@@ -78,7 +78,7 @@ const ResetPassword = () => {
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
             <KeyRound className="w-6 h-6 text-primary" />
           </div>
-          <h1 className="text-xl font-bold gradient-text-cyber">Set a new access code</h1>
+          <h1 className="text-xl font-bold gradient-text-cyber">Set a new password</h1>
           <p className="text-xs text-muted-foreground mt-1">Choose a strong password for your account.</p>
         </div>
 
