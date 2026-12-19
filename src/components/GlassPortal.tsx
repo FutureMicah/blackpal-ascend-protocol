@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +23,35 @@ export const GlassPortal = ({ onSuccess }: GlassPortalProps) => {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const { toast } = useToast();
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      setError("Enter your email above, then tap Forgot password.");
+      return;
+    }
+    setResetSending(true);
+    setError(null);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (resetError) throw resetError;
+      setResetSent(true);
+      toast({
+        title: "Check your email",
+        description: `We sent a reset link to ${email.trim()}.`,
+      });
+    } catch (err: any) {
+      setError("Could not send the reset email. Please try again.");
+      console.error("Reset error:", err?.message);
+    } finally {
+      setResetSending(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
@@ -211,13 +240,50 @@ export const GlassPortal = ({ onSuccess }: GlassPortalProps) => {
                 <Label htmlFor="password" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Password
                 </Label>
-                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="voltage-input h-11" placeholder="••••••••" required />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="voltage-input h-11 pr-11"
+                    placeholder="••••••••"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-cyan-400 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </motion.div>
 
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="pt-1">
                 <Button type="submit" className="w-full h-12 voltage-button text-base font-semibold tracking-wide" size="lg" disabled={loading}>
                   {loading ? "Authenticating..." : mode === "signup" ? "Initialize Access →" : "Enter Portal →"}
                 </Button>
+              </motion.div>
+
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="text-center pt-1">
+                {resetSent ? (
+                  <p role="status" aria-live="polite" className="text-xs text-cyan-400/80">
+                    Reset link sent to {email.trim()}. Check your inbox and spam folder.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={resetSending || loading}
+                    className="text-xs text-muted-foreground hover:text-cyan-400 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+                  >
+                    {resetSending ? "Sending reset link..." : "Forgot password?"}
+                  </button>
+                )}
               </motion.div>
             </form>
 
